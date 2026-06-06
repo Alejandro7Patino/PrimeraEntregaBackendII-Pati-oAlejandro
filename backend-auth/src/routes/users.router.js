@@ -5,16 +5,16 @@ const { getAll, getById, create, update, remove } = require('../controllers/user
 const router = Router();
 
 // GET /api/users — solo admins
-router.get('/', passportCall('jwt'), authorization('admin'), getAll);
+router.get('/',      passportCall('jwt'), authorization('admin'), getAll);
 
 // GET /api/users/:uid
-router.get('/:uid', passportCall('jwt'), getById);
+router.get('/:uid',  passportCall('jwt'), getById);
 
-// POST /api/users
-router.post('/', create);
+// POST /api/users — solo admins
+router.post('/',     passportCall('jwt'), authorization('admin'), create);
 
-// PUT /api/users/:uid
-router.put('/:uid', passportCall('jwt'), update);
+// PUT /api/users/:uid — solo admins
+router.put('/:uid',  passportCall('jwt'), authorization('admin'), update);
 
 // DELETE /api/users/:uid — solo admins
 router.delete('/:uid', passportCall('jwt'), authorization('admin'), remove);

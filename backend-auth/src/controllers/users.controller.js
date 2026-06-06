@@ -1,9 +1,9 @@
-const User = require('../models/User');
+const userRepository = require('../repository/UserRepository');
 const bcrypt = require('bcrypt');
 
 const getAll = async (req, res) => {
   try {
-    const users = await User.find({}, { password: 0 }).populate('cart');
+    const users = await userRepository.getAll();
     res.json({ status: 'success', payload: users });
   } catch (err) {
     res.status(500).json({ status: 'error', error: err.message });
@@ -12,7 +12,7 @@ const getAll = async (req, res) => {
 
 const getById = async (req, res) => {
   try {
-    const user = await User.findById(req.params.uid, { password: 0 }).populate('cart');
+    const user = await userRepository.getById(req.params.uid);
     if (!user) return res.status(404).json({ status: 'error', error: 'User not found' });
     res.json({ status: 'success', payload: user });
   } catch (err) {
@@ -22,11 +22,8 @@ const getById = async (req, res) => {
 
 const create = async (req, res) => {
   try {
-    const { first_name, last_name, email, age, password, role } = req.body;
-    const user = new User({ first_name, last_name, email, age, password, role });
-    await user.save();
-    const { password: _, ...safeUser } = user.toObject();
-    res.status(201).json({ status: 'success', payload: safeUser });
+    const user = await userRepository.create(req.body);
+    res.status(201).json({ status: 'success', payload: user });
   } catch (err) {
     const status = err.code === 11000 ? 400 : 500;
     res.status(status).json({ status: 'error', error: err.message });
@@ -37,12 +34,7 @@ const update = async (req, res) => {
   try {
     const { password, ...rest } = req.body;
     if (password) rest.password = bcrypt.hashSync(password, 10);
-
-    const user = await User.findByIdAndUpdate(req.params.uid, rest, {
-      new: true,
-      runValidators: true,
-      projection: { password: 0 },
-    });
+    const user = await userRepository.update(req.params.uid, rest);
     if (!user) return res.status(404).json({ status: 'error', error: 'User not found' });
     res.json({ status: 'success', payload: user });
   } catch (err) {
@@ -52,7 +44,7 @@ const update = async (req, res) => {
 
 const remove = async (req, res) => {
   try {
-    const user = await User.findByIdAndDelete(req.params.uid);
+    const user = await userRepository.delete(req.params.uid);
     if (!user) return res.status(404).json({ status: 'error', error: 'User not found' });
     res.json({ status: 'success', message: 'User deleted' });
   } catch (err) {

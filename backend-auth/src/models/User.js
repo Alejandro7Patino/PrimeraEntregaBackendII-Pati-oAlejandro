@@ -9,6 +9,9 @@ const userSchema = new mongoose.Schema({
   password:   { type: String, required: true },
   cart:       { type: mongoose.Schema.Types.ObjectId, ref: 'Cart' },
   role:       { type: String, default: 'user' },
+  // ── Recuperación de contraseña ──────────────────────────
+  resetToken:        { type: String, default: null },
+  resetTokenExpires: { type: Date,   default: null },
 });
 
 userSchema.pre('save', function (next) {

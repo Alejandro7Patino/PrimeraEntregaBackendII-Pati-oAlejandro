@@ -4,6 +4,7 @@ const JwtStrategy = require('passport-jwt').Strategy;
 const ExtractJwt = require('passport-jwt').ExtractJwt;
 const User = require('../models/User');
 
+// Extrae el JWT desde la cookie httpOnly
 const cookieExtractor = (req) => {
   let token = null;
   if (req && req.cookies) token = req.cookies['jwt'];
@@ -11,35 +12,14 @@ const cookieExtractor = (req) => {
 };
 
 const initializePassport = () => {
-  // Estrategia de registro
-  passport.use(
-    'register',
-    new LocalStrategy(
-      { usernameField: 'email', passReqToCallback: true },
-      async (req, email, password, done) => {
-        try {
-          const exists = await User.findOne({ email });
-          if (exists) return done(null, false, { message: 'Email already registered' });
-
-          const { first_name, last_name, age, role } = req.body;
-          const user = new User({ first_name, last_name, email, age, password, role });
-          await user.save();
-          return done(null, user);
-        } catch (err) {
-          return done(err);
-        }
-      }
-    )
-  );
-
-  // Estrategia de login
+  // ── Estrategia login ─────────────────────────────────────────────────────
   passport.use(
     'login',
     new LocalStrategy(
       { usernameField: 'email' },
       async (email, password, done) => {
         try {
-          const user = await User.findOne({ email });
+          const user = await User.findOne({ email }).populate('cart');
           if (!user) return done(null, false, { message: 'User not found' });
           if (!user.comparePassword(password)) return done(null, false, { message: 'Invalid password' });
           return done(null, user);
@@ -50,7 +30,7 @@ const initializePassport = () => {
     )
   );
 
-  // Estrategia JWT (current)
+  // ── Estrategia JWT (current) ─────────────────────────────────────────────
   passport.use(
     'jwt',
     new JwtStrategy(
@@ -64,7 +44,7 @@ const initializePassport = () => {
       async (payload, done) => {
         try {
           const user = await User.findById(payload._id).populate('cart');
-          if (!user) return done(null, false);
+          if (!user) return done(null, false, { message: 'Token inválido' });
           return done(null, user);
         } catch (err) {
           return done(err);
@@ -72,16 +52,6 @@ const initializePassport = () => {
       }
     )
   );
-
-  passport.serializeUser((user, done) => done(null, user._id));
-  passport.deserializeUser(async (id, done) => {
-    try {
-      const user = await User.findById(id);
-      done(null, user);
-    } catch (err) {
-      done(err);
-    }
-  });
 };
 
 module.exports = initializePassport;
